@@ -32,9 +32,9 @@ function App() {
 
         // Fast thumbnail rotation for immediate UI feedback
         if (p.thumbnail) {
-          rotateThumbnail(p.thumbnail, 90).then(newThumbnail => {
-            setPhotos(currentPhotos => 
-              currentPhotos.map(photo => 
+          rotateThumbnail(p.thumbnail, 90).then((newThumbnail) => {
+            setPhotos((currentPhotos) =>
+              currentPhotos.map((photo) =>
                 photo.id === id ? { ...photo, thumbnail: newThumbnail } : photo
               )
             );
@@ -168,6 +168,22 @@ function App() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="fixed bottom-4 right-4">
+        <a
+          href="https://x.com/Stephanlangveld"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-gray-500 hover:text-blue-500 transition-colors bg-white p-2 rounded-lg shadow-sm"
+          title="Follow on X"
+        >
+          Follow me on
+          <img
+            className="h-5 w-5"
+            src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTEiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjUxIDI1NiI+PHBhdGggZD0iTTE0OS4wNzkgMTA4LjM5OUwyNDIuMzMgMGgtMjIuMDk4bC04MC45NyA5NC4xMkw3NC41OSAwSDBsOTcuNzk2IDE0Mi4zMjhMMCAyNTZoMjIuMWw4NS41MDctOTkuMzk1TDE3NS45MDUgMjU2aDc0LjU5TDE0OS4wNzMgMTA4LjM5OXpNMTE4LjgxIDE0My41OGwtOS45MDktMTQuMTcybC03OC44NC0xMTIuNzczaDMzLjk0M2w2My42MjUgOTEuMDExbDkuOTA5IDE0LjE3M2w4Mi43MDUgMTE4LjNIMTg2LjNsLTY3LjQ5LTk2LjUzM3oiLz48L3N2Zz4="
+          />
+        </a>
       </div>
     </div>
   );

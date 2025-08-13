@@ -1,7 +1,7 @@
-import React from 'react';
-import { Download, RotateCcw, Package } from 'lucide-react';
-import { CroppedPhoto } from '../types';
-import { downloadAllPhotos } from '../utils/fileUtils';
+import React from "react";
+import { Download, RotateCcw, Package } from "lucide-react";
+import { CroppedPhoto } from "../types";
+import { downloadAllPhotos } from "../utils/fileUtils";
 
 interface ControlsProps {
   photos: CroppedPhoto[];
@@ -9,19 +9,21 @@ interface ControlsProps {
   isProcessing: boolean;
 }
 
-const Controls: React.FC<ControlsProps> = ({ photos, onReset, isProcessing }) => {
+const Controls: React.FC<ControlsProps> = ({
+  photos,
+  onReset,
+  isProcessing,
+}) => {
   const handleDownloadAll = async () => {
     if (photos.length === 0) return;
     await downloadAllPhotos(photos);
   };
-  
+
   return (
     <div className="bg-white shadow-md border-b border-gray-200 px-6 py-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <h1 className="text-xl font-semibold text-gray-800">
-            Photo Cropper
-          </h1>
+          <h1 className="text-xl font-semibold text-gray-800">Photo Cropper</h1>
           {photos.length > 0 && (
             <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
               <Package className="mr-1 h-4 w-4" />
@@ -29,7 +31,7 @@ const Controls: React.FC<ControlsProps> = ({ photos, onReset, isProcessing }) =>
             </span>
           )}
         </div>
-        
+
         <div className="flex items-center space-x-3">
           {photos.length > 0 && (
             <button
@@ -41,7 +43,7 @@ const Controls: React.FC<ControlsProps> = ({ photos, onReset, isProcessing }) =>
               Download All as ZIP
             </button>
           )}
-          
+
           <button
             onClick={onReset}
             disabled={isProcessing}

@@ -64,7 +64,9 @@ const FolderSelector: React.FC<FolderSelectorProps> = ({
           </h2>
           <p className="text-gray-600">
             Choose a folder containing scanned images. Each image will be
-            processed to automatically detect and crop individual photos.
+            processed to automatically detect and crop individual photos. No
+            images are uploaded anywhere; everything is processed locally in
+            your browser.
           </p>
         </div>
 
