@@ -5,7 +5,11 @@ import PhotoGrid from "./components/PhotoGrid";
 import Controls from "./components/Controls";
 import { useWindowSize } from "./hooks/useWindowSize";
 import { detectAndCropPhotos } from "./utils/opencvUtils";
-import { canvasToBlob } from "./utils/fileUtils";
+import {
+  canvasToBlob,
+  createThumbnail,
+  rotateThumbnail,
+} from "./utils/fileUtils";
 import { CroppedPhoto, ProcessingProgress } from "./types";
 
 function App() {
@@ -18,6 +22,36 @@ function App() {
   });
 
   const { width, height } = useWindowSize();
+
+  const handleRotate = async (id: string) => {
+    setPhotos((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+
+        const newRotation = ((p.rotation ?? 0) + 90) % 360;
+
+        // Fast thumbnail rotation for immediate UI feedback
+        if (p.thumbnail) {
+          rotateThumbnail(p.thumbnail, 90).then(newThumbnail => {
+            setPhotos(currentPhotos => 
+              currentPhotos.map(photo => 
+                photo.id === id ? { ...photo, thumbnail: newThumbnail } : photo
+              )
+            );
+          });
+        }
+
+        return {
+          ...p,
+          rotation: newRotation,
+        };
+      })
+    );
+  };
+
+  const handleDelete = (id: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  };
 
   const handleFolderSelect = async (files: File[]) => {
     setIsProcessing(true);
@@ -57,6 +91,7 @@ function App() {
         for (let j = 0; j < croppedCanvases.length; j++) {
           const canvas = croppedCanvases[j];
           const blob = await canvasToBlob(canvas);
+          const thumbnail = createThumbnail(canvas);
 
           const croppedPhoto: CroppedPhoto = {
             id: `${file.name}-${j}`,
@@ -64,6 +99,7 @@ function App() {
             cropIndex: j,
             canvas,
             blob,
+            thumbnail,
           };
 
           allCroppedPhotos.push(croppedPhoto);
@@ -126,6 +162,8 @@ function App() {
                 photos={photos}
                 containerWidth={width - 80} // Account for padding
                 containerHeight={height - 250} // Account for header and controls
+                onRotate={handleRotate}
+                onDelete={handleDelete}
               />
             </div>
           </div>
