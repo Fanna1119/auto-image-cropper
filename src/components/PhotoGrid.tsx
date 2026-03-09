@@ -1,48 +1,34 @@
 import React from "react";
-import { FixedSizeGrid as Grid } from "react-window";
 import { Download } from "lucide-react";
 import { CroppedPhoto } from "../types";
 import { downloadPhoto } from "../utils/fileUtils";
 
 interface PhotoGridProps {
   photos: CroppedPhoto[];
-  containerWidth: number;
-  containerHeight: number;
   onRotate: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-const ITEM_WIDTH = 250;
-const ITEM_HEIGHT = 280;
-const GAP = 16;
-
 const PhotoGrid: React.FC<PhotoGridProps> = ({
   photos,
-  containerWidth,
-  containerHeight,
   onRotate,
   onDelete,
 }) => {
-  const columnCount = Math.floor((containerWidth + GAP) / (ITEM_WIDTH + GAP));
-  const rowCount = Math.ceil(photos.length / columnCount);
-
-  const Cell = ({ columnIndex, rowIndex, style }: any) => {
-    const index = rowIndex * columnCount + columnIndex;
-    const photo = photos[index];
-
-    if (!photo) return null;
-
+  if (photos.length === 0) {
     return (
-      <div
-        style={{
-          ...style,
-          left: (style.left as number) + GAP / 2,
-          top: (style.top as number) + GAP / 2,
-          width: (style.width as number) - GAP,
-          height: (style.height as number) - GAP,
-        }}
-      >
-        <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow h-full flex flex-col">
+      <div className="text-center py-12 text-gray-500">
+        No photos detected. Try selecting a folder with scanned images.
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      {photos.map((photo) => (
+        <div
+          key={photo.id}
+          className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow flex flex-col"
+        >
           <div className="flex-1 p-3">
             <img
               src={photo.thumbnail || photo.canvas.toDataURL()}
@@ -73,29 +59,8 @@ const PhotoGrid: React.FC<PhotoGridProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    );
-  };
-
-  if (photos.length === 0) {
-    return (
-      <div className="text-center py-12 text-gray-500">
-        No photos detected. Try selecting a folder with scanned images.
-      </div>
-    );
-  }
-
-  return (
-    <Grid
-      columnCount={columnCount}
-      columnWidth={ITEM_WIDTH + GAP}
-      height={containerHeight}
-      rowCount={rowCount}
-      rowHeight={ITEM_HEIGHT + GAP}
-      width={containerWidth}
-    >
-      {Cell}
-    </Grid>
+      ))}
+    </div>
   );
 };
 

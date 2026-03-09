@@ -1,106 +1,82 @@
-import {
-  initializeImageMagick,
-  MagickImage,
-  Percentage,
-} from "@imagemagick/magick-wasm";
-
-let initialized = false;
-
 export async function detectAndCropPhotos(
-  imageElement: HTMLImageElement
+  imageElement: HTMLImageElement,
 ): Promise<HTMLCanvasElement[]> {
-  if (!initialized) {
-    const wasmBytes = await fetch("/magick.wasm").then((res) =>
-      res.arrayBuffer()
-    );
-    await initializeImageMagick(wasmBytes);
-    initialized = true;
-  }
+  const width = imageElement.naturalWidth;
+  const height = imageElement.naturalHeight;
 
-  // Step 1: Render imageElement to PNG Uint8Array
+  // Step 1: Render imageElement to canvas and extract pixel data
   const canvas = document.createElement("canvas");
-  canvas.width = imageElement.naturalWidth;
-  canvas.height = imageElement.naturalHeight;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d")!;
   ctx.drawImage(imageElement, 0, 0);
 
-  const blob = await new Promise<Blob>((resolve) =>
-    canvas.toBlob((b) => resolve(b!), "image/png")
-  );
-  const arrbuff = await blob.arrayBuffer();
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const rgba = imageData.data;
 
-  // Step 2: Read it into Magick
-  const image: MagickImage = await new Promise((resolve) => {
-    const img = MagickImage.create();
-    img.read(new Uint8Array(arrbuff));
-    resolve(img);
-  });
+  // Step 2: Build binary (dark/light) map via grayscale threshold
+  // Normalize the histogram first: find min/max luminance
+  let minL = 255,
+    maxL = 0;
+  for (let i = 0; i < width * height; i++) {
+    const l =
+      rgba[i * 4] * 0.299 + rgba[i * 4 + 1] * 0.587 + rgba[i * 4 + 2] * 0.114;
+    if (l < minL) minL = l;
+    if (l > maxL) maxL = l;
+  }
+  const range = maxL - minL || 1;
 
-  image.blur(0, 0.5); // Optional: light blur to reduce scanner noise
-  image.normalize(); // Spread histogram for better contrast
-  image.threshold(new Percentage(80)); // Aggressive B&W separation
-
-  const width = image.width;
-  const height = image.height;
+  // A pixel is "dark" if its normalized luminance is below 80%
+  const binaryData = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    const l =
+      rgba[i * 4] * 0.299 + rgba[i * 4 + 1] * 0.587 + rgba[i * 4 + 2] * 0.114;
+    const normalized = (l - minL) / range; // 0..1
+    binaryData[i] = normalized < 0.8 ? 1 : 0;
+  }
 
   // Step 3: Get pixels and identify dark clusters
   const boxes: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  const visited = new Uint8Array(width * height);
 
-  image.getPixels((pixels) => {
-    const data = pixels.toByteArray(0, 0, width, height, "RGBA");
-    const visited = new Uint8Array(width * height);
+  function floodFill(x: number, y: number) {
+    const queue = [[x, y]];
+    let x1 = x,
+      y1 = y,
+      x2 = x,
+      y2 = y;
 
-    const isDark = (i: number) => data[i] < 100;
-    const index = (x: number, y: number) => (y * width + x) * 4;
+    while (queue.length > 0) {
+      const [cx, cy] = queue.pop()!;
+      if (cx < 0 || cy < 0 || cx >= width || cy >= height) continue;
 
-    function floodFill(x: number, y: number) {
-      const queue = [[x, y]];
-      let x1 = x,
-        y1 = y,
-        x2 = x,
-        y2 = y;
+      const idx = cy * width + cx;
+      if (visited[idx] || !binaryData[idx]) continue;
 
-      while (queue.length > 0) {
-        const [cx, cy] = queue.pop()!;
-        if (
-          cx < 0 ||
-          cy < 0 ||
-          cx >= width ||
-          cy >= height ||
-          visited[cy * width + cx]
-        )
-          continue;
+      visited[idx] = 1;
 
-        const i = index(cx, cy);
-        if (!isDark(i)) continue;
+      x1 = Math.min(x1, cx);
+      y1 = Math.min(y1, cy);
+      x2 = Math.max(x2, cx);
+      y2 = Math.max(y2, cy);
 
-        visited[cy * width + cx] = 1;
-
-        x1 = Math.min(x1, cx);
-        y1 = Math.min(y1, cy);
-        x2 = Math.max(x2, cx);
-        y2 = Math.max(y2, cy);
-
-        queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
-      }
-
-      const area = (x2 - x1) * (y2 - y1);
-      if (area > 10000) {
-        boxes.push({ x1, y1, x2, y2 });
-      }
+      queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
 
-    for (let y = 0; y < height; y += 4) {
-      for (let x = 0; x < width; x += 4) {
-        const i = index(x, y);
-        if (!visited[y * width + x] && isDark(i)) {
-          floodFill(x, y);
-        }
+    const area = (x2 - x1) * (y2 - y1);
+    if (area > 10000) {
+      boxes.push({ x1, y1, x2, y2 });
+    }
+  }
+
+  for (let y = 0; y < height; y += 4) {
+    for (let x = 0; x < width; x += 4) {
+      const idx = y * width + x;
+      if (!visited[idx] && binaryData[idx]) {
+        floodFill(x, y);
       }
     }
-  });
-
-  image.dispose();
+  }
 
   // Step 4: Sort boxes descending by area
   boxes.sort((a, b) => {
@@ -136,7 +112,7 @@ export async function detectAndCropPhotos(
       const cctx = c.getContext("2d")!;
       cctx.drawImage(imageElement, x1, y1, cw, ch, 0, 0, cw, ch);
       return c;
-    }
+    },
   );
 
   // Step 8: Also create an output canvas with boxes drawn on the original image
