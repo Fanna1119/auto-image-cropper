@@ -3,7 +3,6 @@ import FolderSelector from "./components/FolderSelector";
 import ProgressBar from "./components/ProgressBar";
 import PhotoGrid from "./components/PhotoGrid";
 import Controls from "./components/Controls";
-import { useWindowSize } from "./hooks/useWindowSize";
 import { detectAndCropPhotos } from "./utils/opencvUtils";
 import {
   canvasToBlob,
@@ -21,8 +20,6 @@ function App() {
     currentFile: "",
   });
 
-  const { width, height } = useWindowSize();
-
   const handleRotate = async (id: string) => {
     setPhotos((prev) =>
       prev.map((p) => {
@@ -35,8 +32,8 @@ function App() {
           rotateThumbnail(p.thumbnail, 90).then((newThumbnail) => {
             setPhotos((currentPhotos) =>
               currentPhotos.map((photo) =>
-                photo.id === id ? { ...photo, thumbnail: newThumbnail } : photo
-              )
+                photo.id === id ? { ...photo, thumbnail: newThumbnail } : photo,
+              ),
             );
           });
         }
@@ -45,7 +42,7 @@ function App() {
           ...p,
           rotation: newRotation,
         };
-      })
+      }),
     );
   };
 
@@ -160,8 +157,6 @@ function App() {
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
               <PhotoGrid
                 photos={photos}
-                containerWidth={width - 80} // Account for padding
-                containerHeight={height - 250} // Account for header and controls
                 onRotate={handleRotate}
                 onDelete={handleDelete}
               />
